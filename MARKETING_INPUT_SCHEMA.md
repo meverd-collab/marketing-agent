@@ -29,9 +29,9 @@ Pass one UTF-8 JSON object to `--input`. All monetary values must use one consis
 
 ## Field rules
 - `customers`: unique customer IDs, first purchase date, region, industry, and acquisition channel.
-- `orders`: unique order IDs, known customer IDs, ISO dates no later than `as_of`, non-negative amounts.
-- `markets`: unique region/industry pairs; market_size must be positive, growth_pct non-negative, competition in [0,1]. Market size is a relative input unless its unit and source are documented externally.
-- `channel_spend`: one row per month/channel; month is YYYY-MM; leads and new_customers are non-negative integers; new_customers cannot exceed leads.
+- `orders`: unique order IDs, known customer IDs, ISO dates from the customer's `first_purchase` through `as_of`, non-negative amounts.
+- `markets`: unique region/industry pairs; market_size must be positive, growth_pct must be at least -100%, competition in [0,1]. Market size is a relative input unless its unit and source are documented externally.
+- `channel_spend`: one row per month/channel; month is YYYY-MM and cannot be after the month containing `as_of`; leads and new_customers are non-negative integers; new_customers cannot exceed leads.
 - `settings`: one consistent currency; target and payback thresholds must be positive; gross margin must be in [0,100].
 
 The engine is deterministic and does not call an LLM, advertising platform, CRM, or external service. It does not launch campaigns, contact customers, authorize budget, or commit spend. A channel with fewer than the configured minimum acquired customers is marked `INSUFFICIENT_EVIDENCE`, not SCALE. Missing retention evidence makes CLV unavailable rather than inventing a lifetime.
