@@ -22,8 +22,6 @@ Pass one UTF-8 JSON object to `--input`. All monetary values must use one consis
     "gross_margin_pct":25,
     "target_ltv_cac":3,
     "max_payback_months":12,
-    "retention_cost_per_customer":0,
-    "winback_save_rate":0.1,
     "minimum_new_customers_for_decision":5
   }
 }
@@ -34,6 +32,6 @@ Pass one UTF-8 JSON object to `--input`. All monetary values must use one consis
 - `orders`: unique order IDs, known customer IDs, ISO dates no later than `as_of`, non-negative amounts.
 - `markets`: unique region/industry pairs; market_size must be positive, growth_pct non-negative, competition in [0,1]. Market size is a relative input unless its unit and source are documented externally.
 - `channel_spend`: one row per month/channel; month is YYYY-MM; leads and new_customers are non-negative integers; new_customers cannot exceed leads.
-- `settings`: one consistent currency; target and payback thresholds must be positive; gross margin and win-back rate in [0,100] and [0,1] respectively.
+- `settings`: one consistent currency; target and payback thresholds must be positive; gross margin must be in [0,100].
 
 The engine is deterministic and does not call an LLM, advertising platform, CRM, or external service. It does not launch campaigns, contact customers, authorize budget, or commit spend. A channel with fewer than the configured minimum acquired customers is marked `INSUFFICIENT_EVIDENCE`, not SCALE. Missing retention evidence makes CLV unavailable rather than inventing a lifetime.
