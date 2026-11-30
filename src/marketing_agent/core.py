@@ -7,10 +7,15 @@ from statistics import mean
 
 
 def _date(value, field):
+    if not isinstance(value, str) or len(value) != 10:
+        raise ValueError(f"{field} must be an ISO date YYYY-MM-DD")
     try:
-        return date.fromisoformat(value)
-    except (TypeError, ValueError):
+        parsed = date.fromisoformat(value)
+    except ValueError:
         raise ValueError(f"{field} must be an ISO date YYYY-MM-DD") from None
+    if parsed.isoformat() != value:
+        raise ValueError(f"{field} must be an ISO date YYYY-MM-DD")
+    return parsed
 
 
 def _number(row, key, *, minimum=0):
@@ -28,6 +33,9 @@ def validate(data):
     required = ("customers", "orders", "markets", "channel_spend", "settings")
     if not isinstance(data, dict) or any(not isinstance(data.get(k), list) for k in required[:-1]) or not isinstance(data.get("settings"), dict):
         raise ValueError("input must contain customers, orders, markets, channel_spend arrays and settings object")
+    for key in required[:-1]:
+        if any(not isinstance(row, dict) for row in data[key]):
+            raise ValueError(f"{key} entries must be objects")
     s = data["settings"]
     as_of = _date(s.get("as_of"), "settings.as_of")
     budget = _number(s, "monthly_budget")
@@ -42,6 +50,9 @@ def validate(data):
     winback_rate = _number(s, "winback_save_rate")
     if winback_rate > 1:
         raise ValueError("winback_save_rate must be between 0 and 1")
+    min_sample = s.get("minimum_new_customers_for_decision", 5)
+    if isinstance(min_sample, bool) or not isinstance(min_sample, int) or min_sample < 1:
+        raise ValueError("minimum_new_customers_for_decision must be an integer >= 1")
     customers = data["customers"]
     ids = set()
     for c in customers:
@@ -49,13 +60,14 @@ def validate(data):
         if not isinstance(cid, str) or not cid.strip() or cid in ids:
             raise ValueError("customer_id must be non-empty and unique")
         ids.add(cid)
-        _date(c.get("first_purchase"), f"customer {cid}.first_purchase")
-        if _date(c["first_purchase"], f"customer {cid}.first_purchase") > as_of:
+        first_purchase = _date(c.get("first_purchase"), f"customer {cid}.first_purchase")
+        if first_purchase > as_of:
             raise ValueError(f"customer {cid}.first_purchase is after as_of")
         for key in ("region", "industry", "channel"):
             if not isinstance(c.get(key), str) or not c[key].strip():
                 raise ValueError(f"customer {cid}.{key} is required")
-    order_ids, seen_orders = set(), set()
+    order_ids = set()
+    first_purchase_by_id = {c["customer_id"]: _date(c["first_purchase"], "first_purchase") for c in customers}
     for o in data["orders"]:
         oid, cid = o.get("order_id"), o.get("customer_id")
         if not isinstance(oid, str) or not oid.strip() or oid in order_ids:
@@ -66,8 +78,9 @@ def validate(data):
         od = _date(o.get("date"), f"order {oid}.date")
         if od > as_of:
             raise ValueError(f"order {oid}.date is after as_of")
+        if od < first_purchase_by_id[cid]:
+            raise ValueError(f"order {oid}.date is before customer first_purchase")
         _number(o, "amount")
-        seen_orders.add(cid)
     market_keys = set()
     for m in data["markets"]:
         key = (m.get("region"), m.get("industry"))
@@ -75,7 +88,7 @@ def validate(data):
             raise ValueError("market region/industry must be non-empty and unique")
         market_keys.add(key)
         _number(m, "market_size", minimum=0.000001)
-        _number(m, "growth_pct")
+        _number(m, "growth_pct", minimum=-100)
         comp = _number(m, "competition")
         if comp > 1:
             raise ValueError("market competition must be between 0 and 1")
@@ -89,6 +102,9 @@ def validate(data):
             raise ValueError("channel_spend.month must be YYYY-MM") from None
         if not isinstance(channel, str) or not channel.strip() or (month, channel) in spend_keys:
             raise ValueError("channel_spend month/channel must be non-empty and unique")
+        spend_month = date.fromisoformat(month + "-01")
+        if spend_month > as_of.replace(day=1):
+            raise ValueError(f"channel_spend month {month} is after settings.as_of")
         spend_keys.add((month, channel))
         _number(r, "spend")
         for k in ("leads", "new_customers"):
@@ -154,12 +170,7 @@ def analyze(data):
     for row in data["channel_spend"]:
         spend_by_channel[row["channel"]].append(row)
     channels = []
-    raw_min_sample = s.get("minimum_new_customers_for_decision", 5)
-    if isinstance(raw_min_sample, bool) or not isinstance(raw_min_sample, int):
-        raise ValueError("minimum_new_customers_for_decision must be an integer")
-    min_sample = raw_min_sample
-    if min_sample < 1:
-        raise ValueError("minimum_new_customers_for_decision must be >= 1")
+    min_sample = s.get("minimum_new_customers_for_decision", 5)
     for channel, rows in sorted(spend_by_channel.items()):
         spend = sum(float(x["spend"]) for x in rows)
         leads = sum(int(x["leads"]) for x in rows)
