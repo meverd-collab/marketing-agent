@@ -111,3 +111,15 @@ def test_empty_channels_and_markets_allowed(data):
 def test_cli_module_imports():
     from marketing_agent import cli
     assert callable(cli.main)
+
+
+def test_non_finite_values_rejected(data):
+    data["channel_spend"][0]["spend"] = float("inf")
+    with pytest.raises(ValueError, match="finite"):
+        analyze(data)
+
+
+def test_non_integer_sample_threshold_rejected(data):
+    data["settings"]["minimum_new_customers_for_decision"] = 2.5
+    with pytest.raises(ValueError, match="integer"):
+        analyze(data)
