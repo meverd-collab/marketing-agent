@@ -123,3 +123,44 @@ def test_non_integer_sample_threshold_rejected(data):
     data["settings"]["minimum_new_customers_for_decision"] = 2.5
     with pytest.raises(ValueError, match="integer"):
         analyze(data)
+
+
+def test_compact_date_format_rejected(data):
+    data["settings"]["as_of"] = "20260201"
+    with pytest.raises(ValueError, match="YYYY-MM-DD"):
+        analyze(data)
+
+
+def test_order_before_first_purchase_rejected(data):
+    data["orders"][0]["date"] = "2023-12-31"
+    with pytest.raises(ValueError, match="before customer first_purchase"):
+        analyze(data)
+
+
+def test_future_spend_month_rejected(data):
+    data["channel_spend"][0]["month"] = "2026-03"
+    with pytest.raises(ValueError, match="after settings.as_of"):
+        analyze(data)
+
+
+def test_malformed_rows_return_validation_error(data):
+    data["customers"][0] = "not-an-object"
+    with pytest.raises(ValueError, match="entries must be objects"):
+        analyze(data)
+
+
+def test_declining_market_growth_is_valid(data):
+    data["markets"][0]["growth_pct"] = -4
+    assert analyze(data)["markets"][0]["score"] is not None
+
+
+def test_invalid_minimum_sample_rejected_during_validation(data):
+    data["settings"]["minimum_new_customers_for_decision"] = 0
+    with pytest.raises(ValueError, match="integer >= 1"):
+        validate(data)
+
+
+def test_future_first_purchase_rejected(data):
+    data["customers"][0]["first_purchase"] = "2026-02-02"
+    with pytest.raises(ValueError, match="after as_of"):
+        analyze(data)
