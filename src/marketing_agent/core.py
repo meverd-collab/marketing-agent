@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from datetime import date
-from math import inf
+from math import isfinite
 from statistics import mean
 
 
@@ -17,6 +17,8 @@ def _number(row, key, *, minimum=0):
     value = row.get(key)
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{key} must be numeric")
+    if not isfinite(float(value)):
+        raise ValueError(f"{key} must be finite")
     if value < minimum:
         raise ValueError(f"{key} must be >= {minimum}")
     return float(value)
@@ -152,7 +154,10 @@ def analyze(data):
     for row in data["channel_spend"]:
         spend_by_channel[row["channel"]].append(row)
     channels = []
-    min_sample = int(s.get("minimum_new_customers_for_decision", 5))
+    raw_min_sample = s.get("minimum_new_customers_for_decision", 5)
+    if isinstance(raw_min_sample, bool) or not isinstance(raw_min_sample, int):
+        raise ValueError("minimum_new_customers_for_decision must be an integer")
+    min_sample = raw_min_sample
     if min_sample < 1:
         raise ValueError("minimum_new_customers_for_decision must be >= 1")
     for channel, rows in sorted(spend_by_channel.items()):
