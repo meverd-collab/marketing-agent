@@ -17,9 +17,11 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run deterministic analysis
+        env:
+          INPUT_PATH: ${{ inputs.input_path }}
         run: |
-          test -f "${{ inputs.input_path }}"
-          PYTHONPATH=src python -m marketing_agent.cli --input "${{ inputs.input_path }}"
+          test -f "$INPUT_PATH"
+          PYTHONPATH=src python -m marketing_agent.cli --input "$INPUT_PATH"
       - uses: actions/upload-artifact@v4
         with:
           name: marketing-report
