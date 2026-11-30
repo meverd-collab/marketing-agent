@@ -46,10 +46,6 @@ def validate(data):
     payback = _number(s, "max_payback_months")
     if target <= 0 or payback <= 0:
         raise ValueError("target_ltv_cac and max_payback_months must be > 0")
-    retention_cost = _number(s, "retention_cost_per_customer")
-    winback_rate = _number(s, "winback_save_rate")
-    if winback_rate > 1:
-        raise ValueError("winback_save_rate must be between 0 and 1")
     min_sample = s.get("minimum_new_customers_for_decision", 5)
     if isinstance(min_sample, bool) or not isinstance(min_sample, int) or min_sample < 1:
         raise ValueError("minimum_new_customers_for_decision must be an integer >= 1")
