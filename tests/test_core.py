@@ -20,8 +20,7 @@ def data():
         "markets":[{"region":"R","industry":"I","market_size":100,"growth_pct":5,"competition":0.2}],
         "channel_spend":[{"month":"2026-01","channel":"ads","spend":1000,"leads":10,"new_customers":5}],
         "settings":{"as_of":"2026-02-01","monthly_budget":10000,"gross_margin_pct":30,
-                    "target_ltv_cac":3,"max_payback_months":12,"retention_cost_per_customer":0,
-                    "winback_save_rate":0.1,"minimum_new_customers_for_decision":5}
+                    "target_ltv_cac":3,"max_payback_months":12,"minimum_new_customers_for_decision":5}
     }
 
 
