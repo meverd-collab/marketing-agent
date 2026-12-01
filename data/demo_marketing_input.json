@@ -1,0 +1,236 @@
+{
+  "customers": [
+    {
+      "customer_id": "D001",
+      "region": "Tehran",
+      "industry": "wholesale",
+      "first_purchase": "2024-01-01",
+      "channel": "ads"
+    },
+    {
+      "customer_id": "D002",
+      "region": "Tehran",
+      "industry": "wholesale",
+      "first_purchase": "2024-01-01",
+      "channel": "ads"
+    },
+    {
+      "customer_id": "D003",
+      "region": "Tehran",
+      "industry": "wholesale",
+      "first_purchase": "2024-01-01",
+      "channel": "ads"
+    },
+    {
+      "customer_id": "D004",
+      "region": "Tehran",
+      "industry": "wholesale",
+      "first_purchase": "2024-01-01",
+      "channel": "ads"
+    },
+    {
+      "customer_id": "D005",
+      "region": "Tehran",
+      "industry": "wholesale",
+      "first_purchase": "2024-01-01",
+      "channel": "ads"
+    },
+    {
+      "customer_id": "D006",
+      "region": "Tehran",
+      "industry": "wholesale",
+      "first_purchase": "2024-01-01",
+      "channel": "ads"
+    },
+    {
+      "customer_id": "D007",
+      "region": "Tehran",
+      "industry": "wholesale",
+      "first_purchase": "2024-01-01",
+      "channel": "ads"
+    },
+    {
+      "customer_id": "D008",
+      "region": "Tehran",
+      "industry": "wholesale",
+      "first_purchase": "2024-01-01",
+      "channel": "ads"
+    },
+    {
+      "customer_id": "D009",
+      "region": "Karaj",
+      "industry": "retail",
+      "first_purchase": "2024-01-01",
+      "channel": "referral"
+    },
+    {
+      "customer_id": "D010",
+      "region": "Karaj",
+      "industry": "retail",
+      "first_purchase": "2024-01-01",
+      "channel": "referral"
+    }
+  ],
+  "orders": [
+    {
+      "order_id": "O001A",
+      "customer_id": "D001",
+      "date": "2026-01-15",
+      "amount": 1000
+    },
+    {
+      "order_id": "O001B",
+      "customer_id": "D001",
+      "date": "2026-06-15",
+      "amount": 1000
+    },
+    {
+      "order_id": "O002A",
+      "customer_id": "D002",
+      "date": "2026-01-15",
+      "amount": 1000
+    },
+    {
+      "order_id": "O002B",
+      "customer_id": "D002",
+      "date": "2026-06-15",
+      "amount": 1000
+    },
+    {
+      "order_id": "O003A",
+      "customer_id": "D003",
+      "date": "2026-01-15",
+      "amount": 1000
+    },
+    {
+      "order_id": "O003B",
+      "customer_id": "D003",
+      "date": "2026-06-15",
+      "amount": 1000
+    },
+    {
+      "order_id": "O004A",
+      "customer_id": "D004",
+      "date": "2026-01-15",
+      "amount": 1000
+    },
+    {
+      "order_id": "O004B",
+      "customer_id": "D004",
+      "date": "2026-06-15",
+      "amount": 1000
+    },
+    {
+      "order_id": "O005A",
+      "customer_id": "D005",
+      "date": "2026-01-15",
+      "amount": 1000
+    },
+    {
+      "order_id": "O005B",
+      "customer_id": "D005",
+      "date": "2026-06-15",
+      "amount": 1000
+    },
+    {
+      "order_id": "O006A",
+      "customer_id": "D006",
+      "date": "2026-01-15",
+      "amount": 1000
+    },
+    {
+      "order_id": "O006B",
+      "customer_id": "D006",
+      "date": "2026-06-15",
+      "amount": 1000
+    },
+    {
+      "order_id": "O007A",
+      "customer_id": "D007",
+      "date": "2026-01-15",
+      "amount": 1000
+    },
+    {
+      "order_id": "O007B",
+      "customer_id": "D007",
+      "date": "2026-06-15",
+      "amount": 1000
+    },
+    {
+      "order_id": "O008A",
+      "customer_id": "D008",
+      "date": "2026-01-15",
+      "amount": 1000
+    },
+    {
+      "order_id": "O008B",
+      "customer_id": "D008",
+      "date": "2026-06-15",
+      "amount": 1000
+    },
+    {
+      "order_id": "O009A",
+      "customer_id": "D009",
+      "date": "2026-01-15",
+      "amount": 1000
+    },
+    {
+      "order_id": "O009B",
+      "customer_id": "D009",
+      "date": "2026-06-15",
+      "amount": 1000
+    },
+    {
+      "order_id": "O010A",
+      "customer_id": "D010",
+      "date": "2026-01-15",
+      "amount": 1000
+    },
+    {
+      "order_id": "O010B",
+      "customer_id": "D010",
+      "date": "2026-06-15",
+      "amount": 1000
+    }
+  ],
+  "markets": [
+    {
+      "region": "Tehran",
+      "industry": "wholesale",
+      "market_size": 1000,
+      "growth_pct": 10,
+      "competition": 0.3
+    },
+    {
+      "region": "Karaj",
+      "industry": "retail",
+      "market_size": 500,
+      "growth_pct": 5,
+      "competition": 0.5
+    }
+  ],
+  "channel_spend": [
+    {
+      "month": "2026-11",
+      "channel": "ads",
+      "spend": 800,
+      "leads": 100,
+      "new_customers": 8
+    },
+    {
+      "month": "2026-11",
+      "channel": "referral",
+      "spend": 1000,
+      "leads": 20,
+      "new_customers": 2
+    }
+  ],
+  "settings": {
+    "as_of": "2026-12-01",
+    "monthly_budget": 20000,
+    "gross_margin_pct": 40,
+    "target_ltv_cac": 3,
+    "max_payback_months": 12,
+    "minimum_new_customers_for_decision": 5
+  }
+}
