@@ -1,11 +1,16 @@
 name: Marketing Agent
 on:
+  push:
+    branches: ["fix/marketing-core-v2"]
+    paths:
+      - "data/demo_marketing_input.json"
+      - ".github/workflows/marketing-agent.yml"
   workflow_dispatch:
     inputs:
       input_path:
-        description: Repository-relative path to a real marketing input JSON
+        description: Repository-relative path to a marketing input JSON
         required: true
-        default: data/marketing_input.json
+        default: data/demo_marketing_input.json
 permissions:
   contents: read
 jobs:
@@ -16,14 +21,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run deterministic analysis
+      - name: Run deterministic DEMO analysis
         env:
-          INPUT_PATH: ${{ inputs.input_path }}
+          INPUT_PATH: ${{ inputs.input_path || 'data/demo_marketing_input.json' }}
         run: |
           test -f "$INPUT_PATH"
           PYTHONPATH=src python -m marketing_agent.cli --input "$INPUT_PATH"
       - uses: actions/upload-artifact@v4
         with:
-          name: marketing-report
+          name: marketing-agent-demo-report
           path: output/
           if-no-files-found: error
