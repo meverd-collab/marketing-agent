@@ -1,0 +1,76 @@
+name: MEVERD Readiness Workflow Validation
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/meverd-mission-readiness.yml"
+      - ".github/workflows/meverd-readiness-validation.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate workflow structure and execute readiness smoke tests
+        run: |
+          python -m pip install --disable-pip-version-check pyyaml
+          python - <<'PY'
+          import json, os, subprocess, sys, tempfile
+          from pathlib import Path
+          import yaml
+
+          path = Path(".github/workflows/meverd-mission-readiness.yml")
+          assert path.is_file(), "readiness workflow is missing"
+          doc = yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+          assert "workflow_dispatch" in doc.get("on", {}), "workflow_dispatch trigger missing"
+          inputs = doc["on"]["workflow_dispatch"]["inputs"]
+          required = {"mission_id", "task_id", "manager_task", "missing_inputs_json", "evidence_json"}
+          assert required.issubset(inputs), f"missing inputs: {required - set(inputs)}"
+          assert doc.get("permissions", {}).get("contents") == "read", "unexpected contents permission"
+          job = doc["jobs"]["readiness"]
+          steps = job["steps"]
+          run_step = next((s for s in steps if "run" in s and "Build honest manager readiness report" in s.get("name", "")), None)
+          assert run_step, "readiness report execution step not found"
+          shell_run = run_step["run"]
+          script = shell_run.split("python - <<'PY'\n", 1)[1].rsplit("\nPY", 1)[0]
+          assert "analysis_performed" in script and "external_actions_performed" in script
+          assert "demo_mode" in script and "verified" in script
+
+          with tempfile.TemporaryDirectory() as tmp:
+              work = Path(tmp)
+              (work / "output").mkdir()
+              base = {
+                  "MANAGER_ID": "validation",
+                  "MISSION_ID": "MISSION-VALIDATION",
+                  "TASK_ID": "TASK-VALIDATION",
+                  "MANAGER_TASK": "Validate readiness reporting",
+                  "RUN_ID": "validation",
+                  "RUN_URL": "https://github.com/validation"
+              }
+              def run_case(missing, evidence, expected):
+                  e = os.environ.copy()
+                  e.update(base)
+                  e["MISSING_INPUTS_JSON"] = json.dumps(missing)
+                  e["EVIDENCE_JSON"] = json.dumps(evidence)
+                  subprocess.run([sys.executable, "-c", script], cwd=work, env=e, check=True, capture_output=True, text=True)
+                  report = json.loads((work / "output/manager-report.json").read_text(encoding="utf-8"))
+                  assert report["status"] == expected, report
+                  assert report["analysis_performed"] is False
+                  assert report["execution_performed"] is False
+                  assert report["external_actions_performed"] is False
+                  assert report["demo_mode"] is False
+                  assert report["schema_version"] == "meverd.manager-report.v1"
+                  return report
+              verified = [{"verified": True, "source": "validation-fixture", "captured_at": "2026-12-01T00:00:00Z", "mode": "real"}]
+              report = run_case([], verified, "completed_with_evidence")
+              assert len(report["evidence"]) == 1
+              report = run_case(["supplier_quote"], verified, "needs_real_data")
+              assert report["missing_inputs"] == ["supplier_quote"]
+              report = run_case([], [{"verified": False, "source": "fixture"}], "blocked")
+              assert report["evidence"] == []
+          print("PASS: workflow structure, required inputs, evidence filtering, status branches, schema, and no-action safety checks")
+          PY
