@@ -35,7 +35,8 @@ jobs:
           steps = job["steps"]
           run_step = next((s for s in steps if "run" in s and "Build honest manager readiness report" in s.get("name", "")), None)
           assert run_step, "readiness report execution step not found"
-          script = run_step["run"]
+          shell_run = run_step["run"]
+          script = shell_run.split("python - <<'PY'\n", 1)[1].rsplit("\nPY", 1)[0]
           assert "analysis_performed" in script and "external_actions_performed" in script
           assert "demo_mode" in script and "verified" in script
 
