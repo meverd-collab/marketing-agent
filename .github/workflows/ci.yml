@@ -4,7 +4,7 @@ on:
     branches: ["fix/marketing-core-v2"]
     paths: ["src/**", "tests/**", "scripts/**", ".github/workflows/ci.yml", ".github/workflows/meverd-specialist-analysis.yml"]
   pull_request:
-    paths: ["src/**", "tests/**", ".github/workflows/ci.yml"]
+    paths: ["src/**", "tests/**", "scripts/**", ".github/workflows/ci.yml", ".github/workflows/meverd-specialist-analysis.yml"]
   workflow_dispatch:
 permissions:
   contents: read
