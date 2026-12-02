@@ -5,7 +5,10 @@ from pathlib import Path
 
 def analyze(manager: str, source: dict) -> dict:
     if not isinstance(source, dict): raise ValueError("source report must be a JSON object")
-    if source.get("mission_id") != "MISSION-0021": raise ValueError("unexpected mission_id")
+    mission_id = source.get("mission_id")
+    if not isinstance(mission_id, str) or not mission_id.startswith("MISSION-") or not mission_id[8:].isdigit(): raise ValueError("invalid mission_id")
+    expected_mission_id = os.environ.get("MISSION_ID")
+    if expected_mission_id and mission_id != expected_mission_id: raise ValueError("unexpected mission_id")
     if source.get("manager_id") != manager: raise ValueError("manager identity mismatch")
     if source.get("demo_mode") is True: raise ValueError("demo/synthetic source reports are not accepted")
     evidence = source.get("evidence", [])
@@ -50,7 +53,7 @@ def analyze(manager: str, source: dict) -> dict:
     else: raise ValueError(f"unsupported manager: {manager}")
     missing = list(dict.fromkeys(missing))
     status = "needs_real_data" if missing else ("partial_needs_validation" if verified else "blocked")
-    return {"schema_version":"meverd.manager-report.v1","mission_id":source["mission_id"],"task_id":source.get("task_id",f"MISSION-0021-{manager.upper()}"),"manager_id":manager,"status":status,"execution_mode":"specialist_analysis","manager_workflow_executed":True,"analysis_performed":True,"execution_performed":False,"demo_mode":False,"generated_at":datetime.now(timezone.utc).isoformat(),"run_id":os.environ.get("RUN_ID"),"run_url":os.environ.get("RUN_URL"),"assigned_task":source.get("assigned_task",f"تحلیل تخصصی {manager} برای پایلوت چسب پهن تهران و کرج"),"evidence":verified,"unverified_evidence_count":len(evidence)-len(verified),"findings":outputs,"specialist_analysis":outputs,"analysis_method":"deterministic_domain_review_of_existing_evidence_based_mission_report","analysis_limitations":["این تحلیل فقط گزارش و شواهد موجود را ارزیابی می‌کند؛ منابع بیرونی تازه‌ای استعلام نشده‌اند.","وجود source و verified در ورودی به‌معنی راستی‌آزمایی مستقل مجدد در این اجرا نیست."],"outputs":[],"missing_inputs":missing,"risks":risks,"next_actions":next_actions,"approval_requests":[],"external_actions_performed":False}
+    return {"schema_version":"meverd.manager-report.v1","mission_id":source["mission_id"],"task_id":source.get("task_id",source["mission_id"] + "-" + manager.upper()),"manager_id":manager,"status":status,"execution_mode":"specialist_analysis","manager_workflow_executed":True,"analysis_performed":True,"execution_performed":False,"demo_mode":False,"generated_at":datetime.now(timezone.utc).isoformat(),"run_id":os.environ.get("RUN_ID"),"run_url":os.environ.get("RUN_URL"),"assigned_task":source.get("assigned_task",f"تحلیل تخصصی {manager} برای پایلوت چسب پهن تهران و کرج"),"evidence":verified,"unverified_evidence_count":len(evidence)-len(verified),"findings":outputs,"specialist_analysis":outputs,"analysis_method":"deterministic_domain_review_of_existing_evidence_based_mission_report","analysis_limitations":["این تحلیل فقط گزارش و شواهد موجود را ارزیابی می‌کند؛ منابع بیرونی تازه‌ای استعلام نشده‌اند.","وجود source و verified در ورودی به‌معنی راستی‌آزمایی مستقل مجدد در این اجرا نیست."],"outputs":[],"missing_inputs":missing,"risks":risks,"next_actions":next_actions,"approval_requests":[],"external_actions_performed":False}
 
 def main():
     parser=argparse.ArgumentParser(); parser.add_argument("--manager",required=True); parser.add_argument("--input",default="input/source-report.json"); parser.add_argument("--output-dir",default="output"); args=parser.parse_args()
