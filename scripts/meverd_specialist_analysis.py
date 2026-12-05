@@ -13,7 +13,7 @@ def analyze(manager: str, source: dict) -> dict:
     if source.get("demo_mode") is True: raise ValueError("demo/synthetic source reports are not accepted")
     evidence = source.get("evidence", [])
     if not isinstance(evidence, list): raise ValueError("evidence must be an array")
-    observed = [x for x in evidence if isinstance(x, dict) and isinstance(x.get("source"), str) and x.get("source") and x.get("captured_at") and x.get("evidence_status") in {"observed", "independently_validated", "formal_quote", "transaction_confirmed"} and x.get("mode") not in {"demo", "synthetic"}]
+    observed = [x for x in evidence if isinstance(x, dict) and isinstance(x.get("source"), str) and x.get("source") and x.get("captured_at") and (x.get("evidence_status") in {"observed", "independently_validated", "formal_quote", "transaction_confirmed"} or x.get("verified") is True) and x.get("mode") not in {"demo", "synthetic"}]
     verified = [x for x in observed if x.get("verified") is True]
     findings = source.get("findings", {})
     if not isinstance(findings, dict): findings = {"source_findings": findings}
