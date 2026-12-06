@@ -3,6 +3,67 @@ import argparse, json, os
 from datetime import datetime, timezone
 from pathlib import Path
 
+KPI_OWNER_BY_ID = {
+    "qualified_opportunities": "strategy",
+    "verified_supplier_quotes": "procurement",
+    "confirmed_buyer_demand": "sales",
+    "orders_confirmed": "sales",
+    "revenue_realized": "cfo",
+    "gross_margin_realized": "cfo",
+    "cash_balance": "cfo",
+    "inventory_turnover": "warehouse_logistics",
+    "return_rate": "operations",
+    "on_time_delivery_rate": "warehouse_logistics",
+    "evidence_completeness": "quality_risk",
+    "manager_report_acceptance": "operations",
+}
+
+
+def extract_manager_kpi_records(manager: str, source: dict) -> list[dict]:
+    """Pass through only explicit, manager-owned KPI records; never derive metrics."""
+    raw = source.get("kpi_records", [])
+    if raw is None:
+        raw = []
+    if not isinstance(raw, list):
+        raise ValueError("kpi_records must be an array")
+    if raw and source.get("demo_mode") is True:
+        raise ValueError("demo/synthetic source reports cannot submit KPI actuals")
+    mission_id = source.get("mission_id")
+    if not isinstance(mission_id, str) or not mission_id.strip():
+        raise ValueError("mission_id is required for KPI records")
+    accepted = []
+    required_text = (
+        "record_id", "mission_id", "kpi_id", "kind", "unit",
+        "period_start", "period_end", "observed_at",
+    )
+    for index, record in enumerate(raw):
+        if not isinstance(record, dict):
+            raise ValueError(f"kpi_records[{index}] must be an object")
+        if any(not isinstance(record.get(field), str) or not record[field].strip()
+               for field in required_text):
+            raise ValueError(f"kpi_records[{index}] has missing/invalid required text fields")
+        if record["mission_id"] != mission_id:
+            raise ValueError(f"kpi_records[{index}] mission_id mismatch")
+        if KPI_OWNER_BY_ID.get(record["kpi_id"]) != manager:
+            raise ValueError(f"kpi_records[{index}] KPI is not owned by manager {manager}")
+        if "value" not in record:
+            raise ValueError(f"kpi_records[{index}].value is required")
+        source_ids = record.get("source_ids")
+        if not isinstance(source_ids, list) or not source_ids or any(
+            not isinstance(item, str) or not item.strip() for item in source_ids
+        ):
+            raise ValueError(f"kpi_records[{index}].source_ids must be a non-empty string array")
+        source_record_ids = record.get("source_record_ids", [])
+        if not isinstance(source_record_ids, list) or any(
+            not isinstance(item, str) or not item.strip() for item in source_record_ids
+        ):
+            raise ValueError(f"kpi_records[{index}].source_record_ids must be a string array")
+        if record.get("currency") is not None and not isinstance(record["currency"], str):
+            raise ValueError(f"kpi_records[{index}].currency must be text")
+        accepted.append(dict(record))
+    return accepted
+
+
 def analyze(manager: str, source: dict) -> dict:
     if not isinstance(source, dict): raise ValueError("source report must be a JSON object")
     mission_id = source.get("mission_id")
@@ -53,7 +114,7 @@ def analyze(manager: str, source: dict) -> dict:
     else: raise ValueError(f"unsupported manager: {manager}")
     missing = list(dict.fromkeys(missing))
     status = "needs_real_data" if missing else ("partial_needs_validation" if verified else "blocked")
-    return {"schema_version":"meverd.manager-report.v1","mission_id":source["mission_id"],"task_id":source.get("task_id",source["mission_id"] + "-" + manager.upper()),"manager_id":manager,"status":status,"execution_mode":"specialist_analysis","manager_workflow_executed":True,"analysis_performed":True,"execution_performed":False,"demo_mode":False,"generated_at":datetime.now(timezone.utc).isoformat(),"run_id":os.environ.get("RUN_ID"),"run_url":os.environ.get("RUN_URL"),"assigned_task":source.get("assigned_task",f"تحلیل تخصصی {manager} برای پایلوت چسب پهن تهران و کرج"),"evidence":verified,"unverified_evidence_count":len(evidence)-len(verified),"findings":outputs,"specialist_analysis":outputs,"analysis_method":"deterministic_domain_review_of_existing_evidence_based_mission_report","analysis_limitations":["این تحلیل فقط گزارش و شواهد موجود را ارزیابی می‌کند؛ منابع بیرونی تازه‌ای استعلام نشده‌اند.","وجود source و verified در ورودی به‌معنی راستی‌آزمایی مستقل مجدد در این اجرا نیست."],"outputs":[],"missing_inputs":missing,"risks":risks,"next_actions":next_actions,"approval_requests":[],"external_actions_performed":False}
+    return {"schema_version":"meverd.manager-report.v1","mission_id":source["mission_id"],"task_id":source.get("task_id",source["mission_id"] + "-" + manager.upper()),"manager_id":manager,"status":status,"execution_mode":"specialist_analysis","manager_workflow_executed":True,"analysis_performed":True,"execution_performed":False,"demo_mode":False,"generated_at":datetime.now(timezone.utc).isoformat(),"run_id":os.environ.get("RUN_ID"),"run_url":os.environ.get("RUN_URL"),"assigned_task":source.get("assigned_task",f"تحلیل تخصصی {manager} برای پایلوت چسب پهن تهران و کرج"),"evidence":verified,"unverified_evidence_count":len(evidence)-len(verified),"findings":outputs,"specialist_analysis":outputs,"analysis_method":"deterministic_domain_review_of_existing_evidence_based_mission_report","analysis_limitations":["این تحلیل فقط گزارش و شواهد موجود را ارزیابی می‌کند؛ منابع بیرونی تازه‌ای استعلام نشده‌اند.","وجود source و verified در ورودی به‌معنی راستی‌آزمایی مستقل مجدد در این اجرا نیست."],"outputs":[],"missing_inputs":missing,"risks":risks,"next_actions":next_actions,"approval_requests":[],"external_actions_performed":False,"kpi_records":extract_manager_kpi_records(manager, source)}
 
 def main():
     parser=argparse.ArgumentParser(); parser.add_argument("--manager",required=True); parser.add_argument("--input",default="input/source-report.json"); parser.add_argument("--output-dir",default="output"); args=parser.parse_args()
